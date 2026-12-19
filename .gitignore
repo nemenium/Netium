@@ -1,1 +1,6 @@
 assets
+.VSCodeCounter
+.DS_Store
+Icon?
+.harper-dictionary.txt
+cmake-build-debug

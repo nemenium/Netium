@@ -39,8 +39,6 @@ private:
 
     // Tracks RPC calls that returns something
     class RpcCallTracker {
-    private:
-        uint64_t counter = 0;
     };
     RpcCallTracker tracker;
 
