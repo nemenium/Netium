@@ -1,0 +1,37 @@
+//
+// Created by Nemesis Verstraete on 19/12/2026.
+//
+
+#pragma once
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <array>
+#include <variant>
+
+namespace netium {
+
+enum class AddressFamily {
+    IPV4,
+    IPV6
+};
+
+using Port = std::uint16_t;
+using IPV4 = std::array<uint8_t, 4>;
+using IPV6 = std::array<uint8_t, 16>;
+
+class Address {
+public:
+    Address(IPV4 ipv4, Port port);
+    Address(IPV6 ipv6, Port port);
+
+    static std::optional<Address> resolve(std::string domainName, Port port);
+
+    [[nodiscard]] std::string toString() const;
+    [[nodiscard]] AddressFamily getAddressFamily() const;
+private:
+    std::variant<IPV4, IPV6> ip;
+    Port port;
+};
+
+}
