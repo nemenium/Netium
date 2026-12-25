@@ -2,5 +2,8 @@
 
 # Netium
 
+<img align="right" width="20%" src="Netium_logo.png">
+
 Real-time networking made fast and easy.
 
+*!!!This project is currently in development!!!*

@@ -25,9 +25,11 @@ add_library(Netium STATIC
         src/Udp.cpp
         src/platform/unix/UnixTcp.cpp
         src/platform/unix/UnixTcp.h
-        src/platform/unix/UnixConversion.cpp
-        src/platform/unix/UnixConversion.h
-        include/Error.h
+        include/Status.h
+        src/platform/unix/UnixUdp.cpp
+        src/platform/unix/UnixUdp.h
+        src/platform/unix/Unix.h
+        src/platform/Rudp.h
 )
 
 target_include_directories(Netium PUBLIC

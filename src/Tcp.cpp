@@ -4,18 +4,11 @@
 
 #include "Tcp.h"
 
-#include "Error.h"
+#include "Status.h"
 #include "Netium.h"
 #include "platform/unix/UnixTcp.h"
 
-#if defined(__has_include) && __has_include(<unistd.h>)
-
-    #include <unistd.h>
-    #if defined(_POSIX_VERSION)
-        #define HAS_POSIX
-    #endif
-
-#endif
+#include "platform/unix/Unix.h"
 
 
 namespace netium {
@@ -24,7 +17,7 @@ TcpStream::Result TcpStream::create(const Address &address) {
 #if defined(HAS_POSIX)
     auto result = unix::UnixTcpStream::create(address);
     if (!result.has_value()) {
-        return std::unexpected(Error::CreationFailed);
+        return std::unexpected(result.error());
     }
     return TcpStream(std::move(*result), address);
 #else
@@ -32,22 +25,24 @@ TcpStream::Result TcpStream::create(const Address &address) {
 #endif
 }
 
-void TcpStream::send(const std::span<const std::byte> data) const {
-    impl->send(data);
+Status TcpStream::send(const std::span<const std::byte> data) const {
+    return impl->send(data);
 }
 
-void TcpStream::send(std::string_view view) const {
-    impl->send(std::as_bytes(std::span{view}));
+Status TcpStream::send(std::string_view view) const {
+    return impl->send(std::as_bytes(std::span{view}));
 }
 
-std::size_t TcpStream::receive(std::vector<std::byte> &buffer) const {
+ReceiveStatus TcpStream::receive(std::vector<std::byte> &buffer) const {
     return impl->receive(buffer);
 }
 
 TcpListener::Result TcpListener::create(const Port port) {
 #if defined(HAS_POSIX)
     auto result = unix::UnixTcpListener::create(port);
-    if (!result.has_value()) return std::unexpected(Error::CreationFailed);
+    if (!result.has_value()) {
+        return std::unexpected(result.error());
+    }
     return TcpListener(std::move(*result));
 #else
     // windows

@@ -4,7 +4,7 @@
 
 #include "UnixTcp.h"
 
-#include "Error.h"
+#include "Status.h"
 #include "sys/socket.h"
 #include "arpa/inet.h"
 #include "unistd.h"
@@ -17,22 +17,15 @@ UnixTcpStream::~UnixTcpStream() {
     close(sock);
 }
 
-template<class... Ts>
-struct overload : Ts... {
-    using Ts::operator()...;
-};
-template<class... Ts>
-overload(Ts...) -> overload<Ts...>;
-
 UnixTcpStream::Result UnixTcpStream::create(const Address &address) {
     const int sock = socket(AF_INET, SOCK_STREAM, 0);
 
     if (sock < 0) {
-        return std::nullopt;
+        return std::unexpected(Status::CreationFailed);
     }
 
     int result = 0;
-    std::visit(overload{
+    std::visit(AddressOverload{
         [&] (const IPV4& ipv4) {
             sockaddr_in addr{
                 .sin_family = AF_INET,
@@ -52,26 +45,25 @@ UnixTcpStream::Result UnixTcpStream::create(const Address &address) {
 
     if (result != 0) {
         close(sock);
-        return std::nullopt;
+        return std::unexpected(Status::CreationFailed);
     }
 
     return std::make_shared<UnixTcpStream>(sock);
 }
 
-void UnixTcpStream::send(const std::span<const std::byte> data) {
-    ssize_t bytesSend = 0;
-    do {
-        bytesSend = ::send(sock, data.data(), data.size(), MSG_NOSIGNAL);
+Status UnixTcpStream::send(const std::span<const std::byte> data) {
+    while (true) {
+        const ssize_t bytesSend = ::send(sock, data.data(), data.size(), MSG_NOSIGNAL);
         if (bytesSend < 0) {
             if (errno == EINTR) continue; // try again by interrupt
-            return; // send failed
+            return Status::SendingFailed; // send failed
         }
-        if (bytesSend == 0) return; // socket closed
+        if (bytesSend == 0) return Status::SocketWasClosed;
+        return Status::Success;
     }
-    while (bytesSend <= 0);
 }
 
-std::size_t UnixTcpStream::receive(std::vector<std::byte> &buffer) {
+ReceiveStatus UnixTcpStream::receive(std::vector<std::byte> &buffer) {
     while (true) {
         const ssize_t bytesRead = read(sock, buffer.data(), buffer.size());
 
@@ -79,7 +71,11 @@ std::size_t UnixTcpStream::receive(std::vector<std::byte> &buffer) {
 
         if (errno == EINTR) continue; // try again by interrupt
 
-        return 0; // client disconnected or other error
+        if (errno == EAGAIN || errno == EWOULDBLOCK) return Status::NoDataAvailable;
+        if (errno == ECONNRESET) return Status::ConnectionClosed;
+        if (errno == ETIMEDOUT) return Status::Timeout;
+
+        return Status::ReceivingFailed;
     }
 }
 
@@ -92,7 +88,7 @@ UnixTcpListener::Result UnixTcpListener::create(Port port) {
     const int sock = socket(AF_INET, SOCK_STREAM, 0);
 
     if (sock < 0) {
-        return std::nullopt;
+        return std::unexpected(Status::CreationFailed);
     }
 
     sockaddr_in addr{};
@@ -108,8 +104,10 @@ UnixTcpListener::Result UnixTcpListener::create(Port port) {
     return std::make_shared<UnixTcpListener>(sock, port);
 }
 
-void UnixTcpListener::listen() {
-    ::listen(sock, 1); // listen until one incoming connection
+Status UnixTcpListener::listen() {
+    // listen until one incoming connection
+    if (::listen(sock, 1) == 0) return Status::Success;
+    return Status::ListeningFailed;
 }
 
 void UnixTcpListener::setNonBlocking() {
@@ -130,9 +128,9 @@ TcpListener::Impl::StreamResult UnixTcpListener::accept() {
 
     if (clientSocket < 0) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
-            return std::unexpected(Error::NoIncomingConnections);
+            return std::unexpected(Status::NoIncomingConnections);
         }
-        return std::unexpected(Error::CreationFailed);
+        return std::unexpected(Status::CreationFailed);
     }
     auto stream = std::make_shared<UnixTcpStream>(clientSocket);
 
@@ -148,7 +146,7 @@ TcpListener::Impl::StreamResult UnixTcpListener::accept() {
         return std::pair{std::move(stream), address};
     }
 
-    return std::unexpected(Error::CreationFailed);
+    return std::unexpected(Status::CreationFailed);
 }
 
 }

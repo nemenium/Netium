@@ -65,4 +65,8 @@ AddressFamily Address::getAddressFamily() const {
     return ip.index() ? AddressFamily::IPV6 : AddressFamily::IPV4;
 }
 
+void Address::setIP(const std::variant<IPV4, IPV6> &ip) {
+    this->ip = ip;
+}
+
 }

@@ -11,9 +11,9 @@
 #include <vector>
 #include <memory>
 
-namespace netium {
+#include "Status.h"
 
-enum class Error;
+namespace netium {
 
 namespace unix {
 class UnixTcpListener;
@@ -22,21 +22,21 @@ class UnixTcpStream;
 
 class TcpStream {
 public:
-    using Result = std::expected<TcpStream, Error>;
+    using Result = std::expected<TcpStream, Status>;
     static Result create(const Address& address);
 
-    void send(std::span<const std::byte> data) const;
-    void send(std::string_view view) const;
+    Status send(std::span<const std::byte> data) const;
+    Status send(std::string_view view) const;
 
-    std::size_t receive(std::vector<std::byte>& buffer) const;
+    ReceiveStatus receive(std::vector<std::byte>& buffer) const;
 
     [[nodiscard]] const Address& getAddress() const { return address; }
 private:
     struct Impl {
         virtual ~Impl() = default;
 
-        virtual void send(std::span<const std::byte> data) = 0;
-        virtual std::size_t receive(std::vector<std::byte>& buffer) = 0;
+        virtual Status send(std::span<const std::byte> data) = 0;
+        virtual ReceiveStatus receive(std::vector<std::byte>& buffer) = 0;
     };
     std::shared_ptr<Impl> impl;
 
@@ -51,7 +51,7 @@ private:
 
 class TcpListener {
 public:
-    using Result = std::expected<TcpListener, Error>;
+    using Result = std::expected<TcpListener, Status>;
     static Result create(Port port);
 
     void listen() const;
@@ -60,16 +60,16 @@ public:
     void setBlocking();
     [[nodiscard]] bool getBlocking() const { return blocking; }
 
-    using StreamResult = std::expected<TcpStream, Error>;
+    using StreamResult = std::expected<TcpStream, Status>;
     [[nodiscard]] StreamResult accept() const;
 private:
     struct Impl {
         explicit Impl(const Port port) : port(port) {}
         virtual ~Impl() = default;
 
-        virtual void listen() = 0;
+        virtual Status listen() = 0;
 
-        using StreamResult = std::expected<std::pair<std::shared_ptr<TcpStream::Impl>, Address>, Error>;
+        using StreamResult = std::expected<std::pair<std::shared_ptr<TcpStream::Impl>, Address>, Status>;
         virtual StreamResult accept() = 0;
         virtual void setNonBlocking() = 0;
         virtual void setBlocking() = 0;

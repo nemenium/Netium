@@ -5,6 +5,7 @@
 #pragma once
 #include <expected>
 
+#include "Status.h"
 #include "Tcp.h"
 
 namespace netium::unix {
@@ -14,12 +15,12 @@ public:
     explicit UnixTcpStream(const int sock) : sock(sock) {}
     ~UnixTcpStream() override;
 
-    using Result = std::optional<std::shared_ptr<UnixTcpStream>>;
+    using Result = std::expected<std::shared_ptr<UnixTcpStream>, Status>;
     static Result create(const Address& address);
 
-    void send(std::span<const std::byte> data) override;
+    Status send(std::span<const std::byte> data) override;
 
-    std::size_t receive(std::vector<std::byte> &buffer) override;
+    ReceiveStatus receive(std::vector<std::byte> &buffer) override;
 private:
     int sock;
 };
@@ -29,10 +30,10 @@ public:
     explicit UnixTcpListener(const int sock, const Port port) : Impl(port), sock(sock) {}
     ~UnixTcpListener() override;
 
-    using Result = std::optional<std::shared_ptr<UnixTcpListener>>;
+    using Result = std::expected<std::shared_ptr<UnixTcpListener>, Status>;
     static Result create(Port port);
 
-    void listen() override;
+    Status listen() override;
 
     void setNonBlocking() override;
     void setBlocking() override;
