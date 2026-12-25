@@ -15,10 +15,8 @@ public:
     Rpc(const Rpc& other) = delete;
     Rpc& operator=(const Rpc& other) = delete;
 
-
-
     template<typename Result, typename... Args>
-    void addProcedure(std::function<void(Args...)> procedure);
+    void addProcedure(std::function<Result(Args...)> procedure);
 private:
     class RpcResolver {
     public:
@@ -44,5 +42,6 @@ private:
 
     std::unique_ptr<uint64_t> counter;
 };
+
 
 }

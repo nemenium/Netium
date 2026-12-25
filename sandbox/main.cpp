@@ -5,32 +5,56 @@
 #include <Netium.h>
 #include <ostream>
 
-#define SERVER true
+#include <assert.h>
+#include <iostream>
+
+#define SERVER false
+
+#define PORT 8080
 
 using namespace netium;
 
 inline void server() {
-    auto listener = TcpListener(8080);
-    auto tcpStream = listener.accept();
+    auto listenerResult = TcpListener::create(PORT);
+    assert(listenerResult.has_value());
+    auto listener = std::move(*listenerResult);
+    listener.listen();
+
+    auto streamResult = listener.accept();
+    assert(streamResult.has_value());
+    auto stream = std::move(*streamResult);
 
     std::vector<std::byte> buffer(1024);
 
-    const std::size_t bytesRead = tcpStream.receive(buffer);
+    const std::size_t bytesRead = stream.receive(buffer);
 
     std::string message(reinterpret_cast<const char*>(buffer.data()), bytesRead);
-    std::println("Received '{}' from {}.", message, tcpStream.getAddress().toString());
+    std::println("Received '{}' from {}.", message, stream.getAddress().toString());
 }
 
 inline void client() {
-    const auto address = Address(IPV4{192, 186, 1, 1}, 8080);
+    std::string line;
+    std::printf("Enter ip: ");
+    std::fflush(stdout);
+    std::getline(std::cin, line);
 
-    auto tcpStream = TcpStream(address);
+    auto ipv4 = Address::stringToIPv4(line);
+    const auto address = Address(ipv4, PORT);
 
-    constexpr std::string message = "Hey server, good day!";
-    tcpStream.send(message);
+    auto streamResult = TcpStream::create(address);
+    assert(streamResult.has_value());
+    const auto stream = std::move(*streamResult);
+
+    std::string message;
+    std::printf("Enter message: ");
+    std::fflush(stdout);
+    std::getline(std::cin, message);
+
+    stream.send(message);
 }
 
 int main() {
+
 #if SERVER
     server();
 #else

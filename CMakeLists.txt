@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 4.2)
 project(Netium)
 
-set(CMAKE_CXX_STANDARD 26)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -10,7 +10,7 @@ include_directories(include)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
-add_library(Netium SHARED
+add_library(Netium STATIC
         include/Netium.h
         include/Address.h
         include/Address.h
@@ -22,4 +22,18 @@ add_library(Netium SHARED
         include/Tcp.h
         include/Udp.h
         src/Tcp.cpp
-        src/Udp.cpp)
+        src/Udp.cpp
+        src/platform/unix/UnixTcp.cpp
+        src/platform/unix/UnixTcp.h
+        src/platform/unix/UnixConversion.cpp
+        src/platform/unix/UnixConversion.h
+        include/Error.h
+)
+
+target_include_directories(Netium PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
+enable_testing()
+
+add_subdirectory(sandbox)

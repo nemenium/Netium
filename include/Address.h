@@ -25,10 +25,14 @@ public:
     Address(IPV4 ipv4, Port port);
     Address(IPV6 ipv6, Port port);
 
+    static IPV4 stringToIPv4(std::string_view string);
+
     static std::optional<Address> resolve(std::string domainName, Port port);
 
     [[nodiscard]] std::string toString() const;
     [[nodiscard]] AddressFamily getAddressFamily() const;
+    [[nodiscard]] Port getPort() const { return port; }
+    [[nodiscard]] std::variant<IPV4, IPV6> getIP() const { return ip; }
 private:
     std::variant<IPV4, IPV6> ip;
     Port port;
