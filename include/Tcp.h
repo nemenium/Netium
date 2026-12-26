@@ -25,8 +25,8 @@ public:
     using Result = std::expected<TcpStream, Status>;
     static Result create(const Address& address);
 
-    Status send(std::span<const std::byte> data) const;
-    Status send(std::string_view view) const;
+    [[nodiscard]] Status send(std::span<const std::byte> data) const;
+    [[nodiscard]] Status send(std::string_view view) const;
 
     ReceiveStatus receive(std::vector<std::byte>& buffer) const;
 
@@ -54,7 +54,7 @@ public:
     using Result = std::expected<TcpListener, Status>;
     static Result create(Port port);
 
-    void listen() const;
+    void listen(uint32_t backlog = 5) const;
 
     void setNonBlocking();
     void setBlocking();
@@ -62,12 +62,14 @@ public:
 
     using StreamResult = std::expected<TcpStream, Status>;
     [[nodiscard]] StreamResult accept() const;
+
+    [[nodiscard]] Port getPort() const { return impl->port; }
 private:
     struct Impl {
         explicit Impl(const Port port) : port(port) {}
         virtual ~Impl() = default;
 
-        virtual Status listen() = 0;
+        virtual Status listen(uint32_t backlog) = 0;
 
         using StreamResult = std::expected<std::pair<std::shared_ptr<TcpStream::Impl>, Address>, Status>;
         virtual StreamResult accept() = 0;

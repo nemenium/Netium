@@ -12,14 +12,14 @@ enum class RudpPacketType : uint8_t {
     Ack = 1 << 1,
     Syn = 1 << 2,
     Fin = 1 << 3,
-    Ping = 1 << 4
 };
 
 struct RudpHeader {
-    uint16_t sequence;
-    uint16_t ackNumber;
-    uint16_t ackBitfield;
-    RudpPacketType type; // -> uint8t
+    uint16_t sequenceNumber;
+    uint16_t acknowledgmentNumber;
+    uint16_t acknowledgmentBitfield;
+    uint8_t type; // combination of PacketType and DeliveryMode
+    uint8_t channel;
 };
 
 }

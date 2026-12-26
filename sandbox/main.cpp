@@ -5,7 +5,7 @@
 #include <Netium.h>
 #include <ostream>
 
-#include <assert.h>
+#include <cassert>
 #include <iostream>
 
 #define SERVER false
@@ -17,16 +17,16 @@ using namespace netium;
 inline void server() {
     auto listenerResult = TcpListener::create(PORT);
     assert(listenerResult.has_value());
-    auto listener = std::move(*listenerResult);
+    const auto listener = std::move(*listenerResult);
     listener.listen();
 
     auto streamResult = listener.accept();
     assert(streamResult.has_value());
-    auto stream = std::move(*streamResult);
+    const auto stream = std::move(*streamResult);
 
     std::vector<std::byte> buffer(1024);
 
-    const std::size_t bytesRead = stream.receive(buffer);
+    const auto [status, bytesRead] = stream.receive(buffer);
 
     std::string message(reinterpret_cast<const char*>(buffer.data()), bytesRead);
     std::println("Received '{}' from {}.", message, stream.getAddress().toString());
@@ -50,7 +50,8 @@ inline void client() {
     std::fflush(stdout);
     std::getline(std::cin, message);
 
-    stream.send(message);
+    auto status = stream.send(message);
+    if (status != Status::Success) std::println("Failed to send message!");
 }
 
 int main() {

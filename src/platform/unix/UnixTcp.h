@@ -33,7 +33,7 @@ public:
     using Result = std::expected<std::shared_ptr<UnixTcpListener>, Status>;
     static Result create(Port port);
 
-    Status listen() override;
+    Status listen(uint32_t backlog) override;
 
     void setNonBlocking() override;
     void setBlocking() override;

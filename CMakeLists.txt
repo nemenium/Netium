@@ -30,6 +30,10 @@ add_library(Netium STATIC
         src/platform/unix/UnixUdp.h
         src/platform/unix/Unix.h
         src/platform/Rudp.h
+        src/platform/unix/UnixRudp.cpp
+        src/platform/unix/UnixRudp.h
+        src/util/RingBuffer.cpp
+        src/util/RingBuffer.h
 )
 
 target_include_directories(Netium PUBLIC

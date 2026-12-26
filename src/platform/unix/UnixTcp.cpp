@@ -9,7 +9,6 @@
 #include "arpa/inet.h"
 #include "unistd.h"
 #include "fcntl.h"
-#include "UnixConversion.h"
 
 namespace netium::unix {
 
@@ -104,9 +103,9 @@ UnixTcpListener::Result UnixTcpListener::create(Port port) {
     return std::make_shared<UnixTcpListener>(sock, port);
 }
 
-Status UnixTcpListener::listen() {
+Status UnixTcpListener::listen(const uint32_t backlog) {
     // listen until one incoming connection
-    if (::listen(sock, 1) == 0) return Status::Success;
+    if (::listen(sock, static_cast<int>(backlog)) == 0) return Status::Success;
     return Status::ListeningFailed;
 }
 

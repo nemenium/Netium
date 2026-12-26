@@ -49,8 +49,8 @@ TcpListener::Result TcpListener::create(const Port port) {
 #endif
 }
 
-void TcpListener::listen() const {
-    impl->listen();
+void TcpListener::listen(uint32_t backlog) const {
+    impl->listen(backlog);
 }
 
 void TcpListener::setNonBlocking() {
